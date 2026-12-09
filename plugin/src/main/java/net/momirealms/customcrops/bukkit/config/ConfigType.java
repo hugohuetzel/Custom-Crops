@@ -113,6 +113,7 @@ public class ConfigType {
                         .id(id)
                         .vanillaFarmland(section.getBoolean("vanilla-farmland", false))
                         .vanillaPots(ListUtils.toList(section.get("vanilla-blocks")))
+                        .plantIn(parsePlantIn(id, section.getString("plant-in", "AIR")))
                         .ignoreRandomTick(section.getBoolean("ignore-random-tick", false))
                         .ignoreScheduledTick(section.getBoolean("ignore-scheduled-tick", false))
                         .storage(section.getInt("storage", section.getInt("max-water-storage", 5)))
@@ -335,6 +336,18 @@ public class ConfigType {
 
     public boolean parse(ConfigManager manager, String id, Section section) {
         return argumentConsumer.apply(manager, id, section);
+    }
+
+    private static org.bukkit.Material parsePlantIn(String id, String value) {
+        String upper = value == null ? "AIR" : value.toUpperCase(Locale.ENGLISH);
+        return switch (upper) {
+            case "AIR" -> org.bukkit.Material.AIR;
+            case "WATER" -> org.bukkit.Material.WATER;
+            default -> {
+                BukkitCustomCropsPlugin.getInstance().getPluginLogger().warn("Pot[" + id + "]: plant-in must be AIR or WATER, got [" + value + "]. Using AIR.");
+                yield org.bukkit.Material.AIR;
+            }
+        };
     }
 
     private static List<String> getAsStringList(Object o) {

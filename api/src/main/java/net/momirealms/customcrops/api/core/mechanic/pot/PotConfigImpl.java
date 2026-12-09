@@ -57,6 +57,7 @@ public class PotConfigImpl implements PotConfig {
     private final Action<Player>[] addWaterActions;
     private final Action<Player>[] fullWaterActions;
     private final Action<Player>[] maxFertilizerActions;
+    private final Material plantIn;
 
     public PotConfigImpl(
             String id,
@@ -82,9 +83,11 @@ public class PotConfigImpl implements PotConfig {
             Action<Player>[] addWaterActions,
             Action<Player>[] fullWaterActions,
             Action<Player>[] maxFertilizerActions,
-            List<String> vanillaPots
+            List<String> vanillaPots,
+            Material plantIn
     ) {
         this.id = id;
+        this.plantIn = plantIn == null ? Material.AIR : plantIn;
         this.vanillaFarmland = vanillaFarmland;
         this.basicAppearance = basicAppearance;
         this.potAppearanceMap = potAppearanceMap;
@@ -156,6 +159,11 @@ public class PotConfigImpl implements PotConfig {
     @Override
     public boolean disablePluginMechanism() {
         return disablePluginSystem;
+    }
+
+    @Override
+    public Material plantIn() {
+        return plantIn;
     }
 
     @Override
@@ -289,10 +297,11 @@ public class PotConfigImpl implements PotConfig {
         private Action<Player>[] fullWaterActions;
         private Action<Player>[] maxFertilizerActions;
         private List<String> vanillaPots = new ArrayList<>();
+        private Material plantIn = Material.AIR;
 
         @Override
         public PotConfig build() {
-            return new PotConfigImpl(id, vanillaFarmland, basicAppearance, potAppearanceMap, storage, isRainDropAccepted, isNearbyWaterAccepted, ignoreRandomTick, ignoreScheduledTick, wateringMethods, waterBar, maxFertilizers, placeRequirements, breakRequirements, useRequirements, tickActions, reachLimitActions, interactActions, placeActions, breakActions, addWaterActions, fullWaterActions, maxFertilizerActions, vanillaPots);
+            return new PotConfigImpl(id, vanillaFarmland, basicAppearance, potAppearanceMap, storage, isRainDropAccepted, isNearbyWaterAccepted, ignoreRandomTick, ignoreScheduledTick, wateringMethods, waterBar, maxFertilizers, placeRequirements, breakRequirements, useRequirements, tickActions, reachLimitActions, interactActions, placeActions, breakActions, addWaterActions, fullWaterActions, maxFertilizerActions, vanillaPots, plantIn);
         }
 
         @Override
@@ -316,6 +325,12 @@ public class PotConfigImpl implements PotConfig {
         @Override
         public Builder vanillaPots(List<String> vanillaPots) {
             this.vanillaPots = vanillaPots;
+            return this;
+        }
+
+        @Override
+        public Builder plantIn(Material plantIn) {
+            this.plantIn = plantIn;
             return this;
         }
 

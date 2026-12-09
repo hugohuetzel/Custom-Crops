@@ -81,6 +81,7 @@ public abstract class AbstractRequirementManager<T> implements RequirementManage
         this.registerPAPIRequirement();
         this.registerLightRequirement();
         this.registerTemperatureRequirement();
+        this.registerWaterDepthRequirement();
         this.registerFertilizerRequirement();
         this.registerPotRequirement();
         this.registerCrowAttackRequirement();
@@ -919,6 +920,46 @@ public abstract class AbstractRequirementManager<T> implements RequirementManage
                 return false;
             };
         }, "light_less_than", "light-less-than");
+    }
+
+    /**
+     * "water-depth": number of water source blocks stacked upwards, starting at the
+     * context location (the crop's own block). 0 means the crop is not in water.
+     * Accepts ranges like "1~1" or a list of them.
+     */
+    protected void registerWaterDepthRequirement() {
+        registerRequirement((args, actions, advanced) -> {
+            List<String> list = ListUtils.toList(args);
+            List<Pair<Integer, Integer>> depthPairs = list.stream().map(line -> {
+                String[] split = line.split("~");
+                int min = Integer.parseInt(split[0].trim());
+                int max = split.length > 1 ? Integer.parseInt(split[1].trim()) : min;
+                return new Pair<>(min, max);
+            }).toList();
+            return context -> {
+                Location location = requireNonNull(context.arg(ContextKeys.LOCATION));
+                int depth = waterDepth(location.getBlock());
+                for (Pair<Integer, Integer> pair : depthPairs)
+                    if (depth >= pair.left() && depth <= pair.right())
+                        return true;
+                if (advanced) ActionManager.trigger(context, actions);
+                return false;
+            };
+        }, "water-depth", "water_depth");
+    }
+
+    private static int waterDepth(org.bukkit.block.Block block) {
+        int depth = 0;
+        org.bukkit.block.Block current = block;
+        int maxY = block.getWorld().getMaxHeight();
+        while (depth < 64 && current.getY() < maxY
+                && current.getType() == org.bukkit.Material.WATER
+                && current.getBlockData() instanceof org.bukkit.block.data.Levelled levelled
+                && levelled.getLevel() == 0) {
+            depth++;
+            current = current.getRelative(org.bukkit.block.BlockFace.UP);
+        }
+        return depth;
     }
 
     protected void registerTemperatureRequirement() {
