@@ -416,11 +416,7 @@ public abstract class AbstractCustomEventListener implements Listener {
                                         CropStageConfig currentStage = cropConfig.stageWithModelByPoint(point);
                                         CropStageConfig afterStage = cropConfig.stageWithModelByPoint(afterPoints);
                                         if (currentStage == afterStage) return;
-                                        FurnitureRotation rotation = BukkitCustomCropsPlugin.getInstance().getItemManager().remove(location, ExistenceForm.ANY);
-                                        if (rotation == FurnitureRotation.NONE && cropConfig.rotation()) {
-                                            rotation = FurnitureRotation.random();
-                                        }
-                                        BukkitCustomCropsPlugin.getInstance().getItemManager().place(location, afterStage.existenceForm(), Objects.requireNonNull(afterStage.stageID()), rotation);
+                                        BukkitCustomCropsPlugin.getInstance().getItemManager().replace(location, afterStage.existenceForm(), Objects.requireNonNull(afterStage.stageID()), cropConfig.rotation() ? FurnitureRotation.random() : FurnitureRotation.NONE);
                                         return;
                                     }
                                 }

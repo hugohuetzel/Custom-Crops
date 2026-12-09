@@ -277,11 +277,7 @@ public class CropBlock extends AbstractCustomCropsBlock {
                         }
                         return;
                     }
-                    FurnitureRotation rotation = BukkitCustomCropsPlugin.getInstance().getItemManager().remove(location, ExistenceForm.ANY);
-                    if (rotation == FurnitureRotation.NONE && cropConfig.rotation()) {
-                        rotation = FurnitureRotation.random();
-                    }
-                    BukkitCustomCropsPlugin.getInstance().getItemManager().place(location, nextStage.existenceForm(), Objects.requireNonNull(nextStage.stageID()), rotation);
+                    BukkitCustomCropsPlugin.getInstance().getItemManager().replace(location, nextStage.existenceForm(), Objects.requireNonNull(nextStage.stageID()), cropConfig.rotation() ? FurnitureRotation.random() : FurnitureRotation.NONE);
                     for (int i = point + 1; i <= afterPoints; i++) {
                         CropStageConfig stage = cropConfig.stageByPoint(i);
                         if (stage != null) {
@@ -365,11 +361,13 @@ public class CropBlock extends AbstractCustomCropsBlock {
             for (DeathCondition deathCondition : config.deathConditions()) {
                 if (deathCondition.isMet(context)) {
                     plugin.getScheduler().sync().runLater(() -> {
-                        FurnitureRotation rotation = plugin.getItemManager().remove(bukkitLocation, ExistenceForm.ANY);
                         world.removeBlockState(location);
-                        Optional.ofNullable(deathCondition.deathStage()).ifPresent(it -> {
-                            plugin.getItemManager().place(bukkitLocation, deathCondition.existenceForm(), it, rotation);
-                        });
+                        String deathStage = deathCondition.deathStage();
+                        if (deathStage != null) {
+                            plugin.getItemManager().replace(bukkitLocation, deathCondition.existenceForm(), deathStage, FurnitureRotation.NONE);
+                        } else {
+                            plugin.getItemManager().remove(bukkitLocation, ExistenceForm.ANY);
+                        }
                         ActionManager.trigger(context, config.deathActions());
                     }, deathCondition.deathDelay(), bukkitLocation);
                     return;
@@ -423,11 +421,7 @@ public class CropBlock extends AbstractCustomCropsBlock {
                     }
                     return;
                 }
-                FurnitureRotation rotation = plugin.getItemManager().remove(bukkitLocation, ExistenceForm.ANY);
-                if (rotation == FurnitureRotation.NONE && config.rotation()) {
-                    rotation = FurnitureRotation.random();
-                }
-                plugin.getItemManager().place(bukkitLocation, nextStage.existenceForm(), Objects.requireNonNull(nextStage.stageID()), rotation);
+                plugin.getItemManager().replace(bukkitLocation, nextStage.existenceForm(), Objects.requireNonNull(nextStage.stageID()), config.rotation() ? FurnitureRotation.random() : FurnitureRotation.NONE);
                 for (int i = previousPoint + 1; i <= afterPoints; i++) {
                     CropStageConfig stage = config.stageByPoint(i);
                     if (stage != null) {

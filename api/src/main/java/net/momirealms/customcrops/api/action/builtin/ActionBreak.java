@@ -93,7 +93,8 @@ public class ActionBreak<T> extends AbstractBuiltInAction<T> {
             }
         }
         world.removeBlockState(pos3);
-        plugin.getItemManager().remove(location, ExistenceForm.ANY);
+        // deferred, so a following "plant" action can reuse the furniture (no flicker, same rotation)
+        plugin.getItemManager().removeDeferred(location);
     }
 
     public boolean shouldBreakTriggerEvent() {

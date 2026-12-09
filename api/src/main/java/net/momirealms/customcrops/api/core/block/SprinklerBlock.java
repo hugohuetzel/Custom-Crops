@@ -385,8 +385,7 @@ public class SprinklerBlock extends AbstractCustomCropsBlock {
     }
 
     public void updateBlockAppearance(Location location, SprinklerConfig config, boolean hasWater) {
-        FurnitureRotation rotation = BukkitCustomCropsPlugin.getInstance().getItemManager().remove(location, ExistenceForm.ANY);
-        BukkitCustomCropsPlugin.getInstance().getItemManager().place(location, config.existenceForm(), hasWater ? config.threeDItemWithWater() : config.threeDItem(), rotation);
+        BukkitCustomCropsPlugin.getInstance().getItemManager().replace(location, config.existenceForm(), hasWater ? config.threeDItemWithWater() : config.threeDItem(), FurnitureRotation.NONE);
     }
 
     @Override

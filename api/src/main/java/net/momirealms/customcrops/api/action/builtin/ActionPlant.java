@@ -107,8 +107,7 @@ public class ActionPlant<T> extends AbstractBuiltInAction<T> {
         CropStageConfig stageConfigWithModel = cropConfig.stageWithModelByPoint(cropBlock.point(state));
         world.addBlockState(Pos3.from(cropLocation), state);
         plugin.getScheduler().sync().run(() -> {
-            plugin.getItemManager().remove(cropLocation, ExistenceForm.ANY);
-            plugin.getItemManager().place(cropLocation, stageConfigWithModel.existenceForm(), requireNonNull(stageConfigWithModel.stageID()), cropConfig.rotation() ? FurnitureRotation.random() : FurnitureRotation.NONE);
+            plugin.getItemManager().replace(cropLocation, stageConfigWithModel.existenceForm(), requireNonNull(stageConfigWithModel.stageID()), cropConfig.rotation() ? FurnitureRotation.random() : FurnitureRotation.NONE);
         }, cropLocation);
     }
 
