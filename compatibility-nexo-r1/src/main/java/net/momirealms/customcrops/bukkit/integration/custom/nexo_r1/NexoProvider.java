@@ -90,20 +90,24 @@ public class NexoProvider implements CustomItemProvider {
         if (current.getItemID().equals(next.getItemID())) return true;
         // Same approach as Nexo's own bone meal evolution: keep the entity, switch its ID and
         // let Nexo resend item, hitboxes and lights. No despawn/respawn, so no flicker.
+        // Note: don't touch Adventure components here, CustomCrops relocates Adventure.
         PersistentDataContainer pdc = baseEntity.getPersistentDataContainer();
-        pdc.set(FurnitureMechanic.Companion.getFURNITURE_KEY(), PersistentDataType.STRING, next.getItemID());
-        if (next.getHasEvolution()) {
-            pdc.set(FurnitureMechanic.Companion.getEVOLUTION_KEY(), PersistentDataType.INTEGER, 0);
-        } else {
-            pdc.remove(FurnitureMechanic.Companion.getEVOLUTION_KEY());
+        String previousID = pdc.get(FurnitureMechanic.Companion.getFURNITURE_KEY(), PersistentDataType.STRING);
+        try {
+            pdc.set(FurnitureMechanic.Companion.getFURNITURE_KEY(), PersistentDataType.STRING, next.getItemID());
+            if (next.getHasEvolution()) {
+                pdc.set(FurnitureMechanic.Companion.getEVOLUTION_KEY(), PersistentDataType.INTEGER, 0);
+            } else {
+                pdc.remove(FurnitureMechanic.Companion.getEVOLUTION_KEY());
+            }
+            NexoFurniture.updateFurniture(baseEntity);
+            return true;
+        } catch (Throwable t) {
+            // fall back to remove + place
+            if (previousID != null) pdc.set(FurnitureMechanic.Companion.getFURNITURE_KEY(), PersistentDataType.STRING, previousID);
+            BukkitCustomCropsPlugin.getInstance().getPluginLogger().warn("Failed to switch furniture to " + id + ", respawning it instead", t);
+            return false;
         }
-        ItemBuilder builder = NexoItems.itemFromId(next.getItemID());
-        if (builder != null) {
-            if (builder.getItemName() != null) baseEntity.customName(builder.getItemName());
-            else if (builder.getCustomName() != null) baseEntity.customName(builder.getCustomName());
-        }
-        NexoFurniture.updateFurniture(baseEntity);
-        return true;
     }
 
     @Override
