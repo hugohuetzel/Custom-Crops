@@ -45,7 +45,6 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemFrame;
-import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
@@ -283,8 +282,8 @@ public class BukkitItemManager extends AbstractItemManager {
         if (entity != null) {
             if (entity instanceof ItemFrame itemFrame) {
                 itemFrame.setRotation(rotation.getBukkitRotation());
-            } else if (entity instanceof LivingEntity livingEntity) {
-                livingEntity.setRotation(rotation.getYaw(), 0);
+            } else {
+                entity.setRotation(rotation.getYaw(), 0);
             }
         }
     }
