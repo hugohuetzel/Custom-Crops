@@ -54,6 +54,29 @@ public interface ItemManager extends Reloadable {
     FurnitureRotation remove(@NotNull Location location, @NotNull ExistenceForm form);
 
     /**
+     * Replaces whatever item is at the specified location with a new one.
+     * If furniture is already there and the new item is furniture as well, the existing
+     * entity is kept and only switched to the new ID when the provider supports it, so
+     * the model doesn't flicker and keeps its rotation. Otherwise the old item is removed
+     * and the new one placed, reusing the old furniture's rotation if there was one.
+     *
+     * @param location         The location of the item.
+     * @param form             The existence form of the new item.
+     * @param id               The ID of the new item.
+     * @param fallbackRotation The rotation to use if no previous furniture rotation is known.
+     */
+    void replace(@NotNull Location location, @NotNull ExistenceForm form, @NotNull String id, FurnitureRotation fallbackRotation);
+
+    /**
+     * Removes the item at the specified location, but keeps furniture until the next tick
+     * so that a {@link #replace} call in the same tick (e.g. a "break" action followed by a
+     * "plant" action) can reuse the entity instead of spawning a new one.
+     *
+     * @param location The location of the item.
+     */
+    void removeDeferred(@NotNull Location location);
+
+    /**
      * Places a custom block at the specified location.
      *
      * @param location The location where the block should be placed.

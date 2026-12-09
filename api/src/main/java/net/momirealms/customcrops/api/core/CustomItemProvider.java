@@ -59,6 +59,31 @@ public interface CustomItemProvider {
     Entity placeFurniture(Location location, String id);
 
     /**
+     * Places furniture with the given yaw. Providers that can apply the yaw while spawning
+     * should override this, so the entity is never sent to clients with a wrong rotation.
+     *
+     * @param location the location
+     * @param id the furniture ID
+     * @param yaw the yaw
+     * @return the furniture entity, or null if it couldn't be placed
+     */
+    @Nullable
+    default Entity placeFurniture(Location location, String id, float yaw) {
+        return placeFurniture(location, id);
+    }
+
+    /**
+     * Switches existing furniture to another furniture ID without respawning the entity.
+     *
+     * @param entity the existing furniture entity
+     * @param id the new furniture ID
+     * @return true if the furniture was switched, false if this isn't supported for it
+     */
+    default boolean replaceFurniture(Entity entity, String id) {
+        return false;
+    }
+
+    /**
      * Removes a piece of custom furniture represented by the specified entity.
      *
      * @param entity The entity representing the furniture to remove.

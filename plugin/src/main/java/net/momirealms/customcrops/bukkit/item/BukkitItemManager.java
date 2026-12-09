@@ -38,6 +38,7 @@ import net.momirealms.customcrops.api.util.LocationUtils;
 import net.momirealms.customcrops.api.util.PluginUtils;
 import net.momirealms.customcrops.common.helper.VersionHelper;
 import net.momirealms.customcrops.common.item.Item;
+import net.momirealms.customcrops.common.plugin.scheduler.SchedulerTask;
 import org.bukkit.*;
 import org.bukkit.Registry;
 import org.bukkit.block.Block;
@@ -59,6 +60,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Constructor;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static java.util.Objects.requireNonNull;
 
@@ -70,6 +72,10 @@ public class BukkitItemManager extends AbstractItemManager {
     private ItemProvider[] itemDetectArray = new ItemProvider[0];
     private final BukkitItemFactory factory;
     private AntiGriefLib antiGriefLib;
+    // furniture kept alive for one tick after a deferred removal, keyed by block location
+    private final Map<Location, PendingRemoval> pendingRemovals = new ConcurrentHashMap<>();
+
+    private record PendingRemoval(Entity entity, SchedulerTask task) {}
 
     public BukkitItemManager(BukkitCustomCropsPlugin plugin) {
         this.plugin = plugin;
@@ -266,6 +272,88 @@ public class BukkitItemManager extends AbstractItemManager {
     }
 
     @Override
+    public void replace(@NotNull Location location, @NotNull ExistenceForm form, @NotNull String id, FurnitureRotation fallbackRotation) {
+        if (form == ExistenceForm.ANY) throw new IllegalArgumentException("Invalid existence form: " + form);
+        Entity existing = takePendingRemoval(location);
+        if (existing == null) {
+            existing = findFurniture(location);
+        }
+        if (existing != null && form == ExistenceForm.FURNITURE && this.provider.replaceFurniture(existing, id)) {
+            return;
+        }
+        FurnitureRotation rotation = FurnitureRotation.NONE;
+        if (existing != null && this.provider.removeFurniture(existing)) {
+            rotation = rotationOf(existing);
+        }
+        FurnitureRotation removed = this.remove(location, ExistenceForm.ANY);
+        if (rotation == FurnitureRotation.NONE) rotation = removed;
+        if (rotation == FurnitureRotation.NONE) rotation = fallbackRotation;
+        this.place(location, form, id, rotation);
+    }
+
+    @Override
+    public void removeDeferred(@NotNull Location location) {
+        this.removeBlock(location);
+        Location key = blockKey(location);
+        cancelPendingRemoval(key);
+        Entity furniture = findFurniture(location);
+        if (furniture == null) return;
+        SchedulerTask task = plugin.getScheduler().sync().runLater(() -> {
+            PendingRemoval pending = pendingRemovals.get(key);
+            if (pending != null && pending.entity() == furniture) {
+                pendingRemovals.remove(key);
+                if (furniture.isValid()) this.provider.removeFurniture(furniture);
+            }
+        }, 1, location);
+        pendingRemovals.put(key, new PendingRemoval(furniture, task));
+        // remove any other furniture at this spot right away
+        this.removeFurnitureExcept(location, furniture);
+    }
+
+    @Nullable
+    private Entity takePendingRemoval(Location location) {
+        PendingRemoval pending = pendingRemovals.remove(blockKey(location));
+        if (pending == null) return null;
+        pending.task().cancel();
+        return pending.entity().isValid() ? pending.entity() : null;
+    }
+
+    private void cancelPendingRemoval(Location key) {
+        PendingRemoval pending = pendingRemovals.remove(key);
+        if (pending != null) {
+            pending.task().cancel();
+            if (pending.entity().isValid()) this.provider.removeFurniture(pending.entity());
+        }
+    }
+
+    @Nullable
+    private Entity findFurniture(Location location) {
+        Collection<Entity> entities = location.getWorld().getNearbyEntities(LocationUtils.toSurfaceCenterLocation(location), 0.5,0.51,0.5);
+        for (Entity entity : entities) {
+            if (this.provider.isFurniture(entity)) return entity;
+        }
+        return null;
+    }
+
+    private void removeFurnitureExcept(Location location, Entity keep) {
+        Collection<Entity> entities = location.getWorld().getNearbyEntities(LocationUtils.toSurfaceCenterLocation(location), 0.5,0.51,0.5);
+        for (Entity entity : entities) {
+            if (entity != keep) this.provider.removeFurniture(entity);
+        }
+    }
+
+    private static Location blockKey(Location location) {
+        return new Location(location.getWorld(), location.getBlockX(), location.getBlockY(), location.getBlockZ());
+    }
+
+    private static FurnitureRotation rotationOf(Entity entity) {
+        if (entity instanceof ItemFrame itemFrame) {
+            return FurnitureRotation.getByRotation(itemFrame.getRotation());
+        }
+        return FurnitureRotation.getByYaw(entity.getYaw());
+    }
+
+    @Override
     public void placeBlock(@NotNull Location location, @NotNull String id) {
         try {
             BlockData blockData = Bukkit.createBlockData(id);
@@ -277,13 +365,17 @@ public class BukkitItemManager extends AbstractItemManager {
 
     @Override
     public void placeFurniture(@NotNull Location location, @NotNull String id, FurnitureRotation rotation) {
-        Entity entity = this.provider.placeFurniture(location, id);
-        if (rotation == FurnitureRotation.NONE) return;
+        if (rotation == FurnitureRotation.NONE) {
+            this.provider.placeFurniture(location, id);
+            return;
+        }
+        // let the provider spawn it with the right yaw, so clients never see it turn
+        Entity entity = this.provider.placeFurniture(location, id, rotation.getYaw());
         if (entity != null) {
             if (entity instanceof ItemFrame itemFrame) {
                 itemFrame.setRotation(rotation.getBukkitRotation());
-            } else {
-                entity.setRotation(rotation.getYaw(), 0);
+            } else if (FurnitureRotation.getByYaw(entity.getYaw()) != rotation) {
+                entity.setRotation(rotation.getYaw(), entity.getPitch());
             }
         }
     }
@@ -298,15 +390,12 @@ public class BukkitItemManager extends AbstractItemManager {
     @NotNull
     @Override
     public FurnitureRotation removeFurniture(@NotNull Location location) {
+        cancelPendingRemoval(blockKey(location));
         Collection<Entity> entities = location.getWorld().getNearbyEntities(LocationUtils.toSurfaceCenterLocation(location), 0.5,0.51,0.5);
         FurnitureRotation rotation = null;
         for (Entity entity : entities) {
             if (this.provider.removeFurniture(entity) && rotation == null) {
-                if (entity instanceof ItemFrame itemFrame) {
-                    rotation = FurnitureRotation.getByRotation(itemFrame.getRotation());
-                } else {
-                    rotation = FurnitureRotation.getByYaw(entity.getYaw());
-                }
+                rotation = rotationOf(entity);
             }
         }
         return rotation == null ? FurnitureRotation.NONE : rotation;

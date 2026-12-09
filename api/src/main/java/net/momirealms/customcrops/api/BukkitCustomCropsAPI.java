@@ -89,11 +89,7 @@ public class BukkitCustomCropsAPI implements CustomCropsAPI {
                     CropStageConfig currentStage = cropConfig.stageWithModelByPoint(currentPoints);
                     CropStageConfig nextStage = cropConfig.stageWithModelByPoint(afterPoints);
                     if (currentStage == nextStage) return;
-                    FurnitureRotation rotation = plugin.getItemManager().remove(location, ExistenceForm.ANY);
-                    if (rotation == FurnitureRotation.NONE && cropConfig.rotation()) {
-                        rotation = FurnitureRotation.random();
-                    }
-                    plugin.getItemManager().place(location, nextStage.existenceForm(), Objects.requireNonNull(nextStage.stageID()), rotation);
+                    plugin.getItemManager().replace(location, nextStage.existenceForm(), Objects.requireNonNull(nextStage.stageID()), cropConfig.rotation() ? FurnitureRotation.random() : FurnitureRotation.NONE);
                     Context<CustomCropsBlockState> context = Context.block(state, location);
                     for (int i = currentPoints + 1; i <= afterPoints; i++) {
                         CropStageConfig stage = cropConfig.stageByPoint(i);
@@ -124,8 +120,7 @@ public class BukkitCustomCropsAPI implements CustomCropsAPI {
         CropStageConfig stageConfigWithModel = cropConfig.stageWithModelByPoint(cropBlock.point(state));
         world.addBlockState(Pos3.from(location), state);
         plugin.getScheduler().sync().run(() -> {
-            plugin.getItemManager().remove(location, ExistenceForm.ANY);
-            plugin.getItemManager().place(location, stageConfigWithModel.existenceForm(), requireNonNull(stageConfigWithModel.stageID()), cropConfig.rotation() ? FurnitureRotation.random() : FurnitureRotation.NONE);
+            plugin.getItemManager().replace(location, stageConfigWithModel.existenceForm(), requireNonNull(stageConfigWithModel.stageID()), cropConfig.rotation() ? FurnitureRotation.random() : FurnitureRotation.NONE);
         }, location);
         return true;
     }
