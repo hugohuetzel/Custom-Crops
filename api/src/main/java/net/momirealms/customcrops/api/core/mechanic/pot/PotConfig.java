@@ -71,6 +71,15 @@ public interface PotConfig {
     boolean disablePluginMechanism();
 
     /**
+     * Gets the block type that must be above the pot for a seed to be planted.
+     * Either {@link org.bukkit.Material#AIR} (default) or {@link org.bukkit.Material#WATER}
+     * (a water source block, for crops that grow under water).
+     *
+     * @return the required block type above the pot
+     */
+    org.bukkit.Material plantIn();
+
+    /**
      * Should the pot ignore scheduled tick?
      *
      * @return ignore or not
@@ -258,6 +267,14 @@ public interface PotConfig {
          * @return The current instance of the Builder.
          */
         Builder vanillaPots(List<String> vanillaPots);
+
+        /**
+         * Sets the block type that must be above the pot for planting (AIR or WATER)
+         *
+         * @param plantIn the required block type
+         * @return The current instance of the Builder.
+         */
+        Builder plantIn(org.bukkit.Material plantIn);
 
         /**
          * Sets whether the pot can accept rain as a source of water.

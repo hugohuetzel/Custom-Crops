@@ -41,6 +41,7 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.Levelled;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
@@ -82,7 +83,7 @@ public class SeedItem extends AbstractCustomCropsItem {
             return InteractionResult.COMPLETE;
         }
         // check if the block is empty
-        if (!suitableForSeed(seedLocation)) {
+        if (!suitableForSeed(seedLocation, potConfig.plantIn())) {
             return InteractionResult.COMPLETE;
         }
         CustomCropsWorld<?> world = event.world();
@@ -138,9 +139,15 @@ public class SeedItem extends AbstractCustomCropsItem {
         return InteractionResult.COMPLETE;
     }
 
-    private boolean suitableForSeed(Location location) {
+    private boolean suitableForSeed(Location location, Material plantIn) {
         Block block = location.getBlock();
-        if (block.getType() != Material.AIR) return false;
+        if (plantIn == Material.WATER) {
+            // only a water source block, not flowing water
+            if (block.getType() != Material.WATER) return false;
+            if (!(block.getBlockData() instanceof Levelled levelled) || levelled.getLevel() != 0) return false;
+        } else if (block.getType() != Material.AIR) {
+            return false;
+        }
         Location center = LocationUtils.toBlockCenterLocation(location);
         Collection<Entity> entities = center.getWorld().getNearbyEntities(center, 0.5,0.51,0.5);
         entities.removeIf(entity -> (entity instanceof Player || entity instanceof Item));

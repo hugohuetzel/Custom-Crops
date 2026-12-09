@@ -291,6 +291,8 @@ public class BukkitItemManager extends AbstractItemManager {
     @Override
     public void removeBlock(@NotNull Location location) {
         if (!this.provider.removeCustomBlock(location)) {
+            // Keep water: crops planted under water (pot "plant-in: WATER") live inside a water block
+            if (location.getBlock().getType() == Material.WATER) return;
             location.getBlock().setType(Material.AIR, false);
         }
     }
